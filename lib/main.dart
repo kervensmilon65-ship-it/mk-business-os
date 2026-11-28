@@ -86,54 +86,56 @@ class Stat extends StatelessWidget { final String label,value; final IconData ic
 
 class ProductsPage extends StatefulWidget { const ProductsPage({super.key}); @override State<ProductsPage> createState()=>_ProductsPageState(); }
 class _ProductsPageState extends State<ProductsPage> {
+ final search=TextEditingController();
  Future<void> form([Map<String,dynamic>? item]) async {
-  final name=TextEditingController(text:item?['name']??''),code=TextEditingController(text:item?['code']??''),price=TextEditingController(text:'${item?['price']??''}'),cost=TextEditingController(text:'${item?['cost']??''}'),stock=TextEditingController(text:'${item?['stock']??''}'),min=TextEditingController(text:'${item?['min_stock']??0}');
-  final ok=await showDialog<bool>(context:context,builder:(c)=>AlertDialog(title:Text(item==null?'Nuevo producto':'Editar producto'),content:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,children:[field(name,'Nombre *'),field(code,'Código'),field(price,'Precio de venta',number:true),field(cost,'Costo',number:true),field(stock,'Existencias',number:true),field(min,'Stock mínimo',number:true)])),actions:[TextButton(onPressed:()=>Navigator.pop(c,false),child:const Text('Cancelar')),FilledButton(onPressed:()=>Navigator.pop(c,true),child:const Text('Guardar'))]));
-  if(ok==true && name.text.trim().isNotEmpty){final data={'name':name.text.trim(),'code':code.text,'price':double.tryParse(price.text)??0,'cost':double.tryParse(cost.text)??0,'stock':int.tryParse(stock.text)??0,'min_stock':int.tryParse(min.text)??0}; if(item==null){await AppDb.instance.add('products',data);}else{await AppDb.instance.edit('products',item['id'],data);} setState((){});}
+  final name=TextEditingController(text:item?['name']??''),code=TextEditingController(text:item?['code']??''),desc=TextEditingController(text:item?['description']??''),category=TextEditingController(text:item?['category']??''),price=TextEditingController(text:'\${item?['price']??''}'),cost=TextEditingController(text:'\${item?['cost']??''}'),stock=TextEditingController(text:'\${item?['stock']??''}'),min=TextEditingController(text:'\${item?['min_stock']??0}');
+  final ok=await showDialog<bool>(context:context,builder:(c)=>AlertDialog(title:Text(item==null?'Nuevo producto':'Editar producto'),content:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,children:[field(name,'Nombre *'),field(code,'Código/SKU'),field(category,'Categoría'),field(desc,'Descripción'),field(price,'Precio de venta',number:true),field(cost,'Costo',number:true),field(stock,'Existencias',number:true),field(min,'Stock mínimo',number:true)])),actions:[TextButton(onPressed:()=>Navigator.pop(c,false),child:const Text('Cancelar')),FilledButton(onPressed:()=>Navigator.pop(c,true),child:const Text('Guardar'))]));
+  if(ok==true && name.text.trim().isNotEmpty){final data={'name':name.text.trim(),'code':code.text.trim(),'description':desc.text.trim(),'category':category.text.trim(),'price':double.tryParse(price.text)??0,'cost':double.tryParse(cost.text)??0,'stock':int.tryParse(stock.text)??0,'min_stock':int.tryParse(min.text)??0}; if(item==null){await AppDb.instance.add('products',data);}else{await AppDb.instance.edit('products',item['id'],data);} setState((){});}
  }
- @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: ink,
-      floatingActionButton: FloatingActionButton.extended(onPressed: () => form(), icon: const Icon(Icons.add), label: const Text('Producto')),
-      body: FutureBuilder<List<Map<String, dynamic>>>(
-        future: AppDb.instance.all('products'),
-        builder: (context, snapshot) {
-          final products = snapshot.data ?? [];
-          return ListView(padding: const EdgeInsets.all(16), children: [
-            const Text('Inventario', style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold)),
-            const SizedBox(height: 12),
-            if (products.isEmpty) const Text('Todavía no hay productos. Pulsa “Producto” para registrar el primero.', style: TextStyle(color: muted)),
-            for (final product in products)
-              Card(color: panel, child: ListTile(
-                title: Text(product['name'].toString()),
-                subtitle: Text('Código: ${product['code']}  •  Stock: ${product['stock']}  •  Precio: RD ${product['price']}'),
-                trailing: PopupMenuButton<String>(
-                  onSelected: (value) async {
-                    if (value == 'edit') {
-                      await form(product);
-                    } else if (value == 'delete') {
-                      await AppDb.instance.remove('products', product['id']);
-                      setState(() {});
-                    }
-                  },
-                  itemBuilder: (context) => const [
-                    PopupMenuItem(value: 'edit', child: Text('Editar')),
-                    PopupMenuItem(value: 'delete', child: Text('Eliminar')),
-                  ],
-                ),
-              )),
-          ]);
-        },
-      ),
-    );
-  }
+ @override Widget build(BuildContext context) => Scaffold(backgroundColor:ink,
+  floatingActionButton:FloatingActionButton.extended(onPressed:()=>form(),icon:const Icon(Icons.add),label:const Text('Producto')),
+  body:FutureBuilder<List<Map<String,dynamic>>>(future:AppDb.instance.all('products'),builder:(context,snapshot){
+   final all=snapshot.data??[];
+   final q=search.text.trim().toLowerCase();
+   final products=all.where((p)=>['name','code','category'].any((k)=>(p[k]??'').toString().toLowerCase().contains(q))).toList();
+   return ListView(padding:const EdgeInsets.all(16),children:[
+    const Text('Inventario',style:TextStyle(fontSize:24,fontWeight:FontWeight.bold)),
+    const SizedBox(height:12),
+    TextField(controller:search,onChanged:(_)=>setState((){}),decoration:const InputDecoration(prefixIcon:Icon(Icons.search),hintText:'Buscar por nombre, código o categoría',border:OutlineInputBorder())),
+    const SizedBox(height:12),
+    if(products.isEmpty) Text(q.isEmpty?'Todavía no hay productos. Pulsa “Producto” para registrar el primero.':'No se encontraron productos.',style:const TextStyle(color:muted)),
+    for(final p in products) Card(color:panel,child:ListTile(
+     leading:CircleAvatar(backgroundColor:const Color(0xFF18385D),child:const Icon(Icons.inventory_2,color:blue)),
+     title:Text(p['name'].toString()),
+     subtitle:Text('\${p['category']??'Sin categoría'} • Código: \${p['code']??'-'}\nStock: \${p['stock']} • Precio: RD \${p['price']}\${(p['stock'] as int)<=(p['min_stock'] as int)?' • STOCK BAJO':''}'),
+     isThreeLine:true,
+     trailing:PopupMenuButton<String>(onSelected:(v)async{if(v=='edit'){await form(p);}else if(v=='delete'){await AppDb.instance.remove('products',p['id']);setState((){});}},itemBuilder:(c)=>const [PopupMenuItem(value:'edit',child:Text('Editar')),PopupMenuItem(value:'delete',child:Text('Eliminar'))]),
+    )),
+   ]);
+  }));
 }
 
 class CustomersPage extends StatefulWidget { const CustomersPage({super.key}); @override State<CustomersPage> createState()=>_CustomersPageState(); }
 class _CustomersPageState extends State<CustomersPage>{
- Future<void> form()async{final n=TextEditingController(),p=TextEditingController(),e=TextEditingController();final ok=await showDialog<bool>(context:context,builder:(c)=>AlertDialog(title:const Text('Nuevo cliente'),content:Column(mainAxisSize:MainAxisSize.min,children:[field(n,'Nombre *'),field(p,'Teléfono'),field(e,'Correo')]),actions:[TextButton(onPressed:()=>Navigator.pop(c,false),child:const Text('Cancelar')),FilledButton(onPressed:()=>Navigator.pop(c,true),child:const Text('Guardar'))]));if(ok==true&&n.text.trim().isNotEmpty){await AppDb.instance.add('customers',{'name':n.text.trim(),'phone':p.text,'email':e.text});setState((){});}}
- @override Widget build(BuildContext context)=>Scaffold(backgroundColor:ink,floatingActionButton:FloatingActionButton.extended(onPressed:form,icon:const Icon(Icons.person_add),label:const Text('Cliente')),body:FutureBuilder<List<Map<String,dynamic>>>(future:AppDb.instance.all('customers'),builder:(c,s)=>ListView(padding:const EdgeInsets.all(16),children:[const Text('Clientes',style:TextStyle(fontSize:24,fontWeight:FontWeight.bold)),for(final x in s.data??[])Card(color:panel,child:ListTile(leading:const CircleAvatar(child:Icon(Icons.person)),title:Text(x['name']),subtitle:Text('${x['phone']}  ${x['email']}'),trailing:IconButton(icon:const Icon(Icons.delete_outline),onPressed:()async{await AppDb.instance.remove('customers',x['id']);setState((){});}))),if(s.data?.isEmpty??true)const Text('Aún no hay clientes registrados.',style:TextStyle(color:muted))])));}
+ final search=TextEditingController();
+ Future<void> form([Map<String,dynamic>? item])async{
+  final n=TextEditingController(text:item?['name']??''),p=TextEditingController(text:item?['phone']??''),e=TextEditingController(text:item?['email']??'');
+  final ok=await showDialog<bool>(context:context,builder:(c)=>AlertDialog(title:Text(item==null?'Nuevo cliente':'Editar cliente'),content:Column(mainAxisSize:MainAxisSize.min,children:[field(n,'Nombre *'),field(p,'Teléfono'),field(e,'Correo')]),actions:[TextButton(onPressed:()=>Navigator.pop(c,false),child:const Text('Cancelar')),FilledButton(onPressed:()=>Navigator.pop(c,true),child:const Text('Guardar'))]));
+  if(ok==true&&n.text.trim().isNotEmpty){final data={'name':n.text.trim(),'phone':p.text.trim(),'email':e.text.trim()};if(item==null){await AppDb.instance.add('customers',data);}else{await AppDb.instance.edit('customers',item['id'],data);}setState((){});}
+ }
+ @override Widget build(BuildContext context)=>Scaffold(backgroundColor:ink,floatingActionButton:FloatingActionButton.extended(onPressed:()=>form(),icon:const Icon(Icons.person_add),label:const Text('Cliente')),
+ body:FutureBuilder<List<Map<String,dynamic>>>(future:AppDb.instance.all('customers'),builder:(c,s){
+  final q=search.text.trim().toLowerCase();
+  final clients=(s.data??[]).where((x)=>['name','phone','email'].any((k)=>(x[k]??'').toString().toLowerCase().contains(q))).toList();
+  return ListView(padding:const EdgeInsets.all(16),children:[
+   const Text('Clientes',style:TextStyle(fontSize:24,fontWeight:FontWeight.bold)),const SizedBox(height:12),
+   TextField(controller:search,onChanged:(_)=>setState((){}),decoration:const InputDecoration(prefixIcon:Icon(Icons.search),hintText:'Buscar cliente, teléfono o correo',border:OutlineInputBorder())),
+   const SizedBox(height:12),
+   if(clients.isEmpty)Text(q.isEmpty?'Aún no hay clientes registrados.':'No se encontraron clientes.',style:const TextStyle(color:muted)),
+   for(final x in clients)Card(color:panel,child:ListTile(leading:const CircleAvatar(child:Icon(Icons.person)),title:Text(x['name']),subtitle:Text('\${x['phone']??''}  \${x['email']??''}'),onTap:()=>form(x),trailing:PopupMenuButton<String>(onSelected:(v)async{if(v=='edit'){await form(x);}else if(v=='delete'){await AppDb.instance.remove('customers',x['id']);setState((){});}},itemBuilder:(c)=>const [PopupMenuItem(value:'edit',child:Text('Editar')),PopupMenuItem(value:'delete',child:Text('Eliminar'))]))),
+  ]);
+ }));
+}
 
 class SalesPage extends StatefulWidget { const SalesPage({super.key}); @override State<SalesPage> createState()=>_SalesPageState(); }
 class _SalesPageState extends State<SalesPage> {

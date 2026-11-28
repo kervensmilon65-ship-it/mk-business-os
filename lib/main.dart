@@ -1,399 +1,96 @@
 import 'package:flutter/material.dart';
+import 'data/app_db.dart';
 
-void main() {
-  runApp(const MkBusinessOsApp());
-}
+void main() => runApp(const MkBusinessOsApp());
 
-const Color ink = Color(0xFF080D18);
-const Color panel = Color(0xFF111B2D);
-const Color blue = Color(0xFF168BFF);
-const Color muted = Color(0xFF8FA3BD);
+const ink = Color(0xFF080D18), panel = Color(0xFF111B2D), blue = Color(0xFF168BFF), muted = Color(0xFF8FA3BD);
 
 class MkBusinessOsApp extends StatelessWidget {
   const MkBusinessOsApp({super.key});
-
   @override
-  Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'MK BUSINESS OS',
-      debugShowCheckedModeBanner: false,
-      theme: ThemeData(
-        useMaterial3: true,
-        brightness: Brightness.dark,
-        scaffoldBackgroundColor: ink,
-        colorScheme: ColorScheme.fromSeed(
-          seedColor: blue,
-          brightness: Brightness.dark,
-          surface: panel,
-        ),
-        fontFamily: 'Roboto',
-      ),
-      home: const BusinessHome(),
-    );
-  }
+  Widget build(BuildContext context) => MaterialApp(
+    title: 'MK BUSINESS OS', debugShowCheckedModeBanner: false,
+    theme: ThemeData(useMaterial3: true, brightness: Brightness.dark, scaffoldBackgroundColor: ink,
+      colorScheme: ColorScheme.fromSeed(seedColor: blue, brightness: Brightness.dark, surface: panel)),
+    home: const Home());
 }
 
-class BusinessHome extends StatefulWidget {
-  const BusinessHome({super.key});
-
-  @override
-  State<BusinessHome> createState() => _BusinessHomeState();
+class Home extends StatefulWidget {
+  const Home({super.key});
+  @override State<Home> createState() => _HomeState();
 }
-
-class _BusinessHomeState extends State<BusinessHome> {
-  int selected = 0;
-
-  final sections = const [
-    ('Panel', Icons.grid_view_rounded),
-    ('Ventas', Icons.point_of_sale_rounded),
-    ('Inventario', Icons.inventory_2_rounded),
-    ('Clientes', Icons.people_alt_rounded),
-    ('Finanzas', Icons.account_balance_wallet_rounded),
-    ('Reportes', Icons.query_stats_rounded),
-  ];
-
-  @override
-  Widget build(BuildContext context) {
-    final wide = MediaQuery.sizeOf(context).width >= 850;
+class _HomeState extends State<Home> {
+  int tab = 0;
+  final titles = ['Panel','Ventas','Inventario','Clientes','Finanzas'];
+  final icons = [Icons.dashboard_rounded,Icons.point_of_sale_rounded,Icons.inventory_2_rounded,Icons.people_alt_rounded,Icons.account_balance_wallet_rounded];
+  @override Widget build(BuildContext context) {
+    final wide = MediaQuery.sizeOf(context).width > 760;
     return Scaffold(
-      body: SafeArea(
-        child: Row(
-          children: [
-            if (wide) _sidebar(),
-            Expanded(
-              child: Column(
-                children: [
-                  _topbar(),
-                  Expanded(
-                    child: AnimatedSwitcher(
-                      duration: const Duration(milliseconds: 220),
-                      child: _content(key: ValueKey(selected)),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
-      bottomNavigationBar: wide
-          ? null
-          : NavigationBar(
-              selectedIndex: selected > 3 ? 0 : selected,
-              onDestinationSelected: (value) => setState(() => selected = value),
-              backgroundColor: panel,
-              indicatorColor: blue.withValues(alpha: .22),
-              destinations: const [
-                NavigationDestination(icon: Icon(Icons.grid_view_rounded), label: 'Panel'),
-                NavigationDestination(icon: Icon(Icons.point_of_sale_rounded), label: 'Ventas'),
-                NavigationDestination(icon: Icon(Icons.inventory_2_rounded), label: 'Stock'),
-                NavigationDestination(icon: Icon(Icons.more_horiz_rounded), label: 'Más'),
-              ],
-            ),
+      body: SafeArea(child: Row(children: [
+        if (wide) NavigationRail(backgroundColor: const Color(0xFF0B1322), selectedIndex: tab,
+          onDestinationSelected: (v)=>setState(()=>tab=v), labelType: NavigationRailLabelType.all,
+          leading: const Padding(padding: EdgeInsets.all(18), child: Icon(Icons.bolt_rounded,color:blue,size:34)),
+          destinations: [for(var i=0;i<titles.length;i++) NavigationRailDestination(icon:Icon(icons[i]),label:Text(titles[i]))]),
+        Expanded(child: Column(children: [
+          Container(height:68,padding:const EdgeInsets.symmetric(horizontal:20),decoration:const BoxDecoration(border:Border(bottom:BorderSide(color:Color(0xFF1D2B42)))),
+            child:Row(children:[const Text('MK BUSINESS OS',style:TextStyle(fontWeight:FontWeight.w900,letterSpacing:1)),const Spacer(),Text(titles[tab],style:const TextStyle(color:muted)),const SizedBox(width:12),const Icon(Icons.circle,color:Color(0xFF35D39A),size:9)])),
+          Expanded(child: IndexedStack(index:tab,children:const [Dashboard(),SalesPage(),ProductsPage(),CustomersPage(),FinancePage()])),
+        ]))
+      ])),
+      bottomNavigationBar: wide?null:NavigationBar(backgroundColor:panel,selectedIndex:tab,onDestinationSelected:(v)=>setState(()=>tab=v),
+        destinations:[for(var i=0;i<titles.length;i++) NavigationDestination(icon:Icon(icons[i]),label:titles[i])]),
     );
   }
-
-  Widget _sidebar() => Container(
-        width: 245,
-        padding: const EdgeInsets.all(20),
-        decoration: const BoxDecoration(
-          color: Color(0xFF0B1322),
-          border: Border(right: BorderSide(color: Color(0xFF1D2B42))),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            _brand(),
-            const SizedBox(height: 38),
-            const Text('ESPACIO DE TRABAJO',
-                style: TextStyle(color: muted, fontSize: 10, letterSpacing: 1.5)),
-            const SizedBox(height: 14),
-            for (var i = 0; i < sections.length; i++)
-              _navItem(i, sections[i].$1, sections[i].$2),
-            const Spacer(),
-            const Text('MK DESIGN STUDIO', style: TextStyle(color: muted, fontSize: 11)),
-            const SizedBox(height: 5),
-            const Text('BUSINESS OS  •  v1.0', style: TextStyle(color: blue, fontSize: 10)),
-          ],
-        ),
-      );
-
-  Widget _brand() => Row(
-        children: [
-          Container(
-            width: 42,
-            height: 42,
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(13),
-              gradient: const LinearGradient(colors: [blue, Color(0xFF0752B5)]),
-              boxShadow: [BoxShadow(color: blue.withValues(alpha: .25), blurRadius: 18)],
-            ),
-            child: const Icon(Icons.bolt_rounded, color: Colors.white, size: 26),
-          ),
-          const SizedBox(width: 12),
-          const Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text('MK BUSINESS', style: TextStyle(fontWeight: FontWeight.w900, letterSpacing: .6)),
-              Text('OPERATING SYSTEM', style: TextStyle(color: muted, fontSize: 9, letterSpacing: 1.2)),
-            ],
-          ),
-        ],
-      );
-
-  Widget _navItem(int index, String label, IconData icon) {
-    final active = selected == index;
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 7),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(12),
-        onTap: () => setState(() => selected = index),
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 13),
-          decoration: BoxDecoration(
-            color: active ? blue.withValues(alpha: .15) : Colors.transparent,
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: active ? blue.withValues(alpha: .35) : Colors.transparent),
-          ),
-          child: Row(
-            children: [
-              Icon(icon, size: 19, color: active ? blue : muted),
-              const SizedBox(width: 12),
-              Text(label, style: TextStyle(
-                color: active ? Colors.white : muted,
-                fontWeight: active ? FontWeight.w700 : FontWeight.w500,
-              )),
-              const Spacer(),
-              if (active) Container(width: 5, height: 5,
-                  decoration: const BoxDecoration(color: blue, shape: BoxShape.circle)),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _topbar() => Container(
-        height: 76,
-        padding: const EdgeInsets.symmetric(horizontal: 24),
-        decoration: const BoxDecoration(
-          border: Border(bottom: BorderSide(color: Color(0xFF1D2B42))),
-        ),
-        child: Row(
-          children: [
-            if (MediaQuery.sizeOf(context).width < 850) ...[
-              _brand(),
-              const Spacer(),
-            ] else ...[
-              Text(sections[selected].$1,
-                  style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
-              const Spacer(),
-            ],
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 8),
-              decoration: BoxDecoration(
-                color: const Color(0xFF10243A),
-                borderRadius: BorderRadius.circular(30),
-                border: Border.all(color: const Color(0xFF1B4169)),
-              ),
-              child: const Row(
-                children: [
-                  Icon(Icons.circle, size: 8, color: Color(0xFF35D39A)),
-                  SizedBox(width: 7),
-                  Text('Sistema listo', style: TextStyle(fontSize: 11, color: Color(0xFFB7C9DF))),
-                ],
-              ),
-            ),
-            const SizedBox(width: 12),
-            CircleAvatar(
-              radius: 18,
-              backgroundColor: blue.withValues(alpha: .2),
-              child: const Icon(Icons.person_rounded, color: blue, size: 20),
-            ),
-          ],
-        ),
-      );
-
-  Widget _content({Key? key}) {
-    if (selected == 0) return _dashboard(key: key);
-    return _placeholder(sections[selected].$1, sections[selected].$2, key: key);
-  }
-
-  Widget _dashboard({Key? key}) => SingleChildScrollView(
-        key: key,
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.all(24),
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(22),
-                gradient: const LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: [Color(0xFF123D70), Color(0xFF102039), Color(0xFF111827)],
-                ),
-                border: Border.all(color: const Color(0xFF24558B)),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Text('CENTRO DE CONTROL', style: TextStyle(
-                    color: Color(0xFF8CC8FF), fontSize: 10, letterSpacing: 2,
-                    fontWeight: FontWeight.bold,
-                  )),
-                  const SizedBox(height: 12),
-                  const Text('Tu negocio,\nbajo control.',
-                    style: TextStyle(fontSize: 30, height: 1.12, fontWeight: FontWeight.w900)),
-                  const SizedBox(height: 10),
-                  const Text('Administra las operaciones desde un solo lugar.',
-                    style: TextStyle(color: Color(0xFFB5C9E2), fontSize: 13)),
-                  const SizedBox(height: 20),
-                  FilledButton.icon(
-                    onPressed: () => setState(() => selected = 1),
-                    icon: const Icon(Icons.add_rounded),
-                    label: const Text('Nueva venta'),
-                    style: FilledButton.styleFrom(backgroundColor: blue, foregroundColor: Colors.white),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 26),
-            const Text('RESUMEN GENERAL', style: TextStyle(
-              color: muted, fontSize: 11, letterSpacing: 1.5, fontWeight: FontWeight.bold)),
-            const SizedBox(height: 13),
-            LayoutBuilder(builder: (context, constraints) {
-              final count = constraints.maxWidth > 900 ? 4 : constraints.maxWidth > 540 ? 2 : 1;
-              final cards = [
-                ('Ventas de hoy', 'RD$ 0.00', Icons.trending_up_rounded, 'Sin movimientos registrados'),
-                ('Productos', '0', Icons.inventory_2_outlined, 'Inventario por configurar'),
-                ('Clientes', '0', Icons.groups_2_outlined, 'Base de clientes'),
-                ('Ganancia neta', 'RD$ 0.00', Icons.account_balance_wallet_outlined, 'Balance inicial'),
-              ];
-              return GridView.builder(
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
-                itemCount: cards.length,
-                gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                  crossAxisCount: count,
-                  crossAxisSpacing: 12,
-                  mainAxisSpacing: 12,
-                  mainAxisExtent: 132,
-                ),
-                itemBuilder: (context, i) => _statCard(cards[i].$1, cards[i].$2, cards[i].$3, cards[i].$4),
-              );
-            }),
-            const SizedBox(height: 25),
-            const Text('ACCESOS RÁPIDOS', style: TextStyle(
-              color: muted, fontSize: 11, letterSpacing: 1.5, fontWeight: FontWeight.bold)),
-            const SizedBox(height: 13),
-            Wrap(
-              spacing: 10,
-              runSpacing: 10,
-              children: [
-                _quick('Registrar venta', Icons.point_of_sale_rounded, 1),
-                _quick('Agregar producto', Icons.add_box_outlined, 2),
-                _quick('Nuevo cliente', Icons.person_add_alt_1_rounded, 3),
-                _quick('Ver reportes', Icons.bar_chart_rounded, 5),
-              ],
-            ),
-            const SizedBox(height: 25),
-            Container(
-              padding: const EdgeInsets.all(17),
-              decoration: BoxDecoration(
-                color: panel, borderRadius: BorderRadius.circular(17),
-                border: Border.all(color: const Color(0xFF1D2B42)),
-              ),
-              child: const Row(
-                children: [
-                  Icon(Icons.cloud_sync_outlined, color: blue, size: 25),
-                  SizedBox(width: 13),
-                  Expanded(child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text('Preparado para modo local + nube',
-                        style: TextStyle(fontWeight: FontWeight.w700)),
-                      SizedBox(height: 4),
-                      Text('La sincronización se configurará en la siguiente fase.',
-                        style: TextStyle(color: muted, fontSize: 11)),
-                    ],
-                  )),
-                  Icon(Icons.arrow_forward_ios_rounded, color: muted, size: 14),
-                ],
-              ),
-            ),
-          ],
-        ),
-      );
-
-  Widget _statCard(String title, String value, IconData icon, String note) => Container(
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          color: panel, borderRadius: BorderRadius.circular(17),
-          border: Border.all(color: const Color(0xFF1D2B42)),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Row(children: [
-              Icon(icon, color: blue, size: 18),
-              const SizedBox(width: 8),
-              Expanded(child: Text(title, style: const TextStyle(color: muted, fontSize: 11))),
-            ]),
-            Text(value, style: const TextStyle(fontSize: 23, fontWeight: FontWeight.w900)),
-            Text(note, style: const TextStyle(color: muted, fontSize: 9)),
-          ],
-        ),
-      );
-
-  Widget _quick(String label, IconData icon, int target) => OutlinedButton.icon(
-        onPressed: () => setState(() => selected = target),
-        icon: Icon(icon, size: 17),
-        label: Text(label),
-        style: OutlinedButton.styleFrom(
-          foregroundColor: const Color(0xFFD9E8FA),
-          side: const BorderSide(color: Color(0xFF29415F)),
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-        ),
-      );
-
-  Widget _placeholder(String title, IconData icon, {Key? key}) => Center(
-        key: key,
-        child: Padding(
-          padding: const EdgeInsets.all(28),
-          child: Container(
-            constraints: const BoxConstraints(maxWidth: 460),
-            padding: const EdgeInsets.all(28),
-            decoration: BoxDecoration(
-              color: panel, borderRadius: BorderRadius.circular(22),
-              border: Border.all(color: const Color(0xFF1D2B42)),
-            ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Container(
-                  width: 64, height: 64,
-                  decoration: BoxDecoration(color: blue.withValues(alpha: .13),
-                    borderRadius: BorderRadius.circular(19)),
-                  child: Icon(icon, color: blue, size: 30),
-                ),
-                const SizedBox(height: 18),
-                Text(title, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),
-                const SizedBox(height: 8),
-                const Text('Módulo preparado para implementación.',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(color: muted, height: 1.5)),
-                const SizedBox(height: 16),
-                const Text('La interfaz inicial está lista. Las funciones, base de datos y sincronización se desarrollarán por etapas.',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(color: Color(0xFFB6C5D8), fontSize: 12, height: 1.5)),
-              ],
-            ),
-          ),
-        ),
-      );
 }
+
+class Dashboard extends StatefulWidget { const Dashboard({super.key}); @override State<Dashboard> createState()=>_DashboardState(); }
+class _DashboardState extends State<Dashboard> {
+  Future<Map<String,dynamic>> stats() async { final db=AppDb.instance; final p=await db.all('products'); final c=await db.all('customers'); return {'products':p.length,'customers':c.length,'sales':await db.sum('sales','total'),'expenses':await db.sum('expenses','amount')};}
+  @override Widget build(BuildContext context)=>FutureBuilder<Map<String,dynamic>>(future:stats(),builder:(c,s){
+    final v=s.data??{}; return ListView(padding:const EdgeInsets.all(20),children:[
+      Container(padding:const EdgeInsets.all(24),decoration:BoxDecoration(borderRadius:BorderRadius.circular(22),gradient:const LinearGradient(colors:[Color(0xFF123D70),Color(0xFF111827)]),border:Border.all(color:const Color(0xFF24558B))),
+        child:const Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text('CENTRO DE CONTROL',style:TextStyle(color:Color(0xFF8CC8FF),letterSpacing:2,fontSize:11)),SizedBox(height:12),Text('Tu negocio, bajo control.',style:TextStyle(fontSize:28,fontWeight:FontWeight.w900)),SizedBox(height:8),Text('Gestiona tus operaciones desde un solo lugar.',style:TextStyle(color:Color(0xFFB5C9E2)))])),
+      const SizedBox(height:20),
+      Wrap(spacing:12,runSpacing:12,children:[
+        Stat('Ventas acumuladas','RD$ ${(v['sales']??0).toStringAsFixed(2)}',Icons.trending_up),
+        Stat('Productos','${v['products']??0}',Icons.inventory_2),
+        Stat('Clientes','${v['customers']??0}',Icons.groups),
+        Stat('Gastos','RD$ ${(v['expenses']??0).toStringAsFixed(2)}',Icons.wallet),
+      ]),
+      const SizedBox(height:18),
+      const Card(color:panel,child:Padding(padding:EdgeInsets.all(16),child:Text('Los datos se guardan localmente en este dispositivo. La sincronización en la nube se integrará en una fase posterior.',style:TextStyle(color:muted)))),
+      FilledButton.icon(onPressed:()=>setState((){}),icon:const Icon(Icons.refresh),label:const Text('Actualizar resumen'))
+    ];});
+}
+class Stat extends StatelessWidget { final String label,value; final IconData icon; const Stat(this.label,this.value,this.icon,{super.key});
+ @override Widget build(BuildContext context)=>SizedBox(width:MediaQuery.sizeOf(context).width>700?220:MediaQuery.sizeOf(context).width-52,child:Card(color:panel,child:Padding(padding:const EdgeInsets.all(17),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Icon(icon,color:blue),const SizedBox(height:12),Text(label,style:const TextStyle(color:muted)),Text(value,style:const TextStyle(fontWeight:FontWeight.w900,fontSize:21))]))));}
+
+class ProductsPage extends StatefulWidget { const ProductsPage({super.key}); @override State<ProductsPage> createState()=>_ProductsPageState(); }
+class _ProductsPageState extends State<ProductsPage> {
+ Future<void> form([Map<String,dynamic>? item]) async {
+  final name=TextEditingController(text:item?['name']??''),code=TextEditingController(text:item?['code']??''),price=TextEditingController(text:'${item?['price']??''}'),cost=TextEditingController(text:'${item?['cost']??''}'),stock=TextEditingController(text:'${item?['stock']??''}'),min=TextEditingController(text:'${item?['min_stock']??0}');
+  final ok=await showDialog<bool>(context:context,builder:(c)=>AlertDialog(title:Text(item==null?'Nuevo producto':'Editar producto'),content:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,children:[field(name,'Nombre *'),field(code,'Código'),field(price,'Precio de venta',number:true),field(cost,'Costo',number:true),field(stock,'Existencias',number:true),field(min,'Stock mínimo',number:true)])),actions:[TextButton(onPressed:()=>Navigator.pop(c,false),child:const Text('Cancelar')),FilledButton(onPressed:()=>Navigator.pop(c,true),child:const Text('Guardar'))]));
+  if(ok==true && name.text.trim().isNotEmpty){final data={'name':name.text.trim(),'code':code.text,'price':double.tryParse(price.text)??0,'cost':double.tryParse(cost.text)??0,'stock':int.tryParse(stock.text)??0,'min_stock':int.tryParse(min.text)??0}; if(item==null){await AppDb.instance.add('products',data);}else{await AppDb.instance.edit('products',item['id'],data);} setState((){});}
+ }
+ @override Widget build(BuildContext context)=>Scaffold(backgroundColor:ink,floatingActionButton:FloatingActionButton.extended(onPressed:()=>form(),icon:const Icon(Icons.add),label:const Text('Producto')),body:FutureBuilder<List<Map<String,dynamic>>>(future:AppDb.instance.all('products'),builder:(c,s)=>ListView(padding:const EdgeInsets.all(16),children:[const Text('Inventario',style:TextStyle(fontSize:24,fontWeight:FontWeight.bold)),const SizedBox(height:12),if(s.data?.isEmpty??true) const Text('Todavía no hay productos. Pulsa “Producto” para registrar el primero.',style:TextStyle(color:muted)),for(final p in s.data??[]) Card(color:panel,child:ListTile(title:Text(p['name']),subtitle:Text('Código: ${p['code']}  •  Stock: ${p['stock']}  •  Precio: RD$ ${p['price']}'),trailing:PopupMenuButton<String>(onSelected:(v)async{if(v=='edit')await form(p);if(v=='delete'){await AppDb.instance.remove('products',p['id']);setState((){});}},itemBuilder:(_)=>const [PopupMenuItem(value:'edit',child:Text('Editar')),PopupMenuItem(value:'delete',child:Text('Eliminar'))]))])));}
+}
+
+class CustomersPage extends StatefulWidget { const CustomersPage({super.key}); @override State<CustomersPage> createState()=>_CustomersPageState(); }
+class _CustomersPageState extends State<CustomersPage>{
+ Future<void> form()async{final n=TextEditingController(),p=TextEditingController(),e=TextEditingController();final ok=await showDialog<bool>(context:context,builder:(c)=>AlertDialog(title:const Text('Nuevo cliente'),content:Column(mainAxisSize:MainAxisSize.min,children:[field(n,'Nombre *'),field(p,'Teléfono'),field(e,'Correo')]),actions:[TextButton(onPressed:()=>Navigator.pop(c,false),child:const Text('Cancelar')),FilledButton(onPressed:()=>Navigator.pop(c,true),child:const Text('Guardar'))]));if(ok==true&&n.text.trim().isNotEmpty){await AppDb.instance.add('customers',{'name':n.text.trim(),'phone':p.text,'email':e.text});setState((){});}}
+ @override Widget build(BuildContext context)=>Scaffold(backgroundColor:ink,floatingActionButton:FloatingActionButton.extended(onPressed:form,icon:const Icon(Icons.person_add),label:const Text('Cliente')),body:FutureBuilder<List<Map<String,dynamic>>>(future:AppDb.instance.all('customers'),builder:(c,s)=>ListView(padding:const EdgeInsets.all(16),children:[const Text('Clientes',style:TextStyle(fontSize:24,fontWeight:FontWeight.bold)),for(final x in s.data??[])Card(color:panel,child:ListTile(leading:const CircleAvatar(child:Icon(Icons.person)),title:Text(x['name']),subtitle:Text('${x['phone']}  ${x['email']}'),trailing:IconButton(icon:const Icon(Icons.delete_outline),onPressed:()async{await AppDb.instance.remove('customers',x['id']);setState((){});}))),if(s.data?.isEmpty??true)const Text('Aún no hay clientes registrados.',style:TextStyle(color:muted))])));}
+}
+
+class SalesPage extends StatefulWidget { const SalesPage({super.key}); @override State<SalesPage> createState()=>_SalesPageState(); }
+class _SalesPageState extends State<SalesPage>{
+ Future<void> sell()async{final products=await AppDb.instance.all('products');if(!mounted)return;if(products.isEmpty){ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Primero registra productos en Inventario.')));return;}final cart=<Map<String,dynamic>>[];final selected=<int,int>{};final ok=await showDialog<bool>(context:context,builder:(c)=>StatefulBuilder(builder:(c,refresh)=>AlertDialog(title:const Text('Nueva venta'),content:SizedBox(width:360,child:Column(mainAxisSize:MainAxisSize.min,children:[for(final p in products) if((p['stock'] as int)>0) ListTile(title:Text(p['name']),subtitle:Text('RD$ ${p['price']} • Stock ${p['stock']}'),trailing:SizedBox(width:90,child:Row(children:[IconButton(onPressed:(){refresh(()=>selected[p['id']]=((selected[p['id']]??0)-1).clamp(0,p['stock']) as int);},icon:const Icon(Icons.remove,size:16)),Text('${selected[p['id']]??0}'),IconButton(onPressed:(){refresh(()=>selected[p['id']]=((selected[p['id']]??0)+1).clamp(0,p['stock']) as int);},icon:const Icon(Icons.add,size:16))]))) ]))),actions:[TextButton(onPressed:()=>Navigator.pop(c,false),child:const Text('Cancelar')),FilledButton(onPressed:()=>Navigator.pop(c,true),child:const Text('Cobrar'))]));if(ok==true){for(final p in products){final q=selected[p['id']]??0;if(q>0)cart.add({'id':p['id'],'name':p['name'],'price':p['price'],'qty':q});}if(cart.isNotEmpty){try{await AppDb.instance.registerSale(cart);setState((){});}catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.toString())));}}}}
+ @override Widget build(BuildContext context)=>Scaffold(backgroundColor:ink,floatingActionButton:FloatingActionButton.extended(onPressed:sell,icon:const Icon(Icons.add_shopping_cart),label:const Text('Nueva venta')),body:FutureBuilder<List<Map<String,dynamic>>>(future:AppDb.instance.all('sales'),builder:(c,s)=>ListView(padding:const EdgeInsets.all(16),children:[const Text('Ventas',style:TextStyle(fontSize:24,fontWeight:FontWeight.bold)),for(final x in s.data??[])Card(color:panel,child:ListTile(leading:const Icon(Icons.receipt_long,color:blue),title:Text('Venta #${x['id']}'),subtitle:Text(x['created_at'].toString().substring(0,16)),trailing:Text('RD$ ${(x['total'] as num).toStringAsFixed(2)}',style:const TextStyle(fontWeight:FontWeight.bold)))),if(s.data?.isEmpty??true)const Text('Todavía no hay ventas.',style:TextStyle(color:muted))])));}
+}
+
+class FinancePage extends StatefulWidget { const FinancePage({super.key}); @override State<FinancePage> createState()=>_FinancePageState(); }
+class _FinancePageState extends State<FinancePage>{
+ Future<void> addExpense()async{final t=TextEditingController(),a=TextEditingController();final ok=await showDialog<bool>(context:context,builder:(c)=>AlertDialog(title:const Text('Registrar gasto'),content:Column(mainAxisSize:MainAxisSize.min,children:[field(t,'Concepto *'),field(a,'Monto RD$',number:true)]),actions:[TextButton(onPressed:()=>Navigator.pop(c,false),child:const Text('Cancelar')),FilledButton(onPressed:()=>Navigator.pop(c,true),child:const Text('Guardar'))]));final amount=double.tryParse(a.text);if(ok==true&&t.text.trim().isNotEmpty&&amount!=null&&amount>0){await AppDb.instance.add('expenses',{'title':t.text.trim(),'amount':amount,'created_at':DateTime.now().toIso8601String()});setState((){});}}
+ @override Widget build(BuildContext context)=>Scaffold(backgroundColor:ink,floatingActionButton:FloatingActionButton.extended(onPressed:addExpense,icon:const Icon(Icons.add),label:const Text('Registrar gasto')),body:FutureBuilder<List<Map<String,dynamic>>>(future:AppDb.instance.all('expenses'),builder:(c,s)=>ListView(padding:const EdgeInsets.all(16),children:[const Text('Finanzas',style:TextStyle(fontSize:24,fontWeight:FontWeight.bold)),for(final x in s.data??[])Card(color:panel,child:ListTile(leading:const Icon(Icons.money_off,color:blue),title:Text(x['title']),trailing:Text('RD$ ${x['amount']}'))),if(s.data?.isEmpty??true)const Text('Aún no hay gastos registrados.',style:TextStyle(color:muted))])));}
+}
+
+Widget field(TextEditingController c,String label,{bool number=false})=>Padding(padding:const EdgeInsets.only(bottom:10),child:TextField(controller:c,keyboardType:number?const TextInputType.numberWithOptions(decimal:true):TextInputType.text,decoration:InputDecoration(labelText:label,border:const OutlineInputBorder())));

@@ -1,0 +1,25 @@
+# Miscellaneous
+*.class
+*.log
+*.pyc
+.DS_Store
+.dart_tool/
+.flutter-plugins
+.flutter-plugins-dependencies
+.pub-cache/
+.pub/
+/build/
+/coverage/
+
+# IDE
+.idea/
+.vscode/
+*.iml
+
+# Android
+/android/local.properties
+/android/key.properties
+/android/.gradle/
+/android/app/debug
+/android/app/profile
+/android/app/release

@@ -1,5 +1,5 @@
 name: mk_business_os
-description: Sistema empresarial multiplataforma de MK Design Studio.
+description: Sistema empresarial de MK Design Studio.
 publish_to: "none"
 version: 1.0.0+1
 
@@ -9,6 +9,8 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
+  sqflite: ^2.3.3+1
+  path: ^1.9.0
 
 dev_dependencies:
   flutter_test:

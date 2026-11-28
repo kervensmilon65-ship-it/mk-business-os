@@ -88,7 +88,7 @@ class ProductsPage extends StatefulWidget { const ProductsPage({super.key}); @ov
 class _ProductsPageState extends State<ProductsPage> {
  final search=TextEditingController();
  Future<void> form([Map<String,dynamic>? item]) async {
-  final name=TextEditingController(text:item?['name']??''),code=TextEditingController(text:item?['code']??''),desc=TextEditingController(text:item?['description']??''),category=TextEditingController(text:item?['category']??''),price=TextEditingController(text:'\${item?['price']??''}'),cost=TextEditingController(text:'\${item?['cost']??''}'),stock=TextEditingController(text:'\${item?['stock']??''}'),min=TextEditingController(text:'\${item?['min_stock']??0}');
+  final name=TextEditingController(text:item?['name']??''),code=TextEditingController(text:item?['code']??''),desc=TextEditingController(text:item?['description']??''),category=TextEditingController(text:item?['category']??''),price=TextEditingController(text:'${item?['price']??''}'),cost=TextEditingController(text:'${item?['cost']??''}'),stock=TextEditingController(text:'${item?['stock']??''}'),min=TextEditingController(text:'${item?['min_stock']??0}');
   final ok=await showDialog<bool>(context:context,builder:(c)=>AlertDialog(title:Text(item==null?'Nuevo producto':'Editar producto'),content:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,children:[field(name,'Nombre *'),field(code,'Código/SKU'),field(category,'Categoría'),field(desc,'Descripción'),field(price,'Precio de venta',number:true),field(cost,'Costo',number:true),field(stock,'Existencias',number:true),field(min,'Stock mínimo',number:true)])),actions:[TextButton(onPressed:()=>Navigator.pop(c,false),child:const Text('Cancelar')),FilledButton(onPressed:()=>Navigator.pop(c,true),child:const Text('Guardar'))]));
   if(ok==true && name.text.trim().isNotEmpty){final data={'name':name.text.trim(),'code':code.text.trim(),'description':desc.text.trim(),'category':category.text.trim(),'price':double.tryParse(price.text)??0,'cost':double.tryParse(cost.text)??0,'stock':int.tryParse(stock.text)??0,'min_stock':int.tryParse(min.text)??0}; if(item==null){await AppDb.instance.add('products',data);}else{await AppDb.instance.edit('products',item['id'],data);} setState((){});}
  }
@@ -107,7 +107,7 @@ class _ProductsPageState extends State<ProductsPage> {
     for(final p in products) Card(color:panel,child:ListTile(
      leading:CircleAvatar(backgroundColor:const Color(0xFF18385D),child:const Icon(Icons.inventory_2,color:blue)),
      title:Text(p['name'].toString()),
-     subtitle:Text('\${p['category']??'Sin categoría'} • Código: \${p['code']??'-'}\nStock: \${p['stock']} • Precio: RD \${p['price']}\${(p['stock'] as int)<=(p['min_stock'] as int)?' • STOCK BAJO':''}'),
+     subtitle:Text('${p['category']??'Sin categoría'} • Código: ${p['code']??'-'}\nStock: ${p['stock']} • Precio: RD ${p['price']}${(p['stock'] as int)<=(p['min_stock'] as int)?' • STOCK BAJO':''}'),
      isThreeLine:true,
      trailing:PopupMenuButton<String>(onSelected:(v)async{if(v=='edit'){await form(p);}else if(v=='delete'){await AppDb.instance.remove('products',p['id']);setState((){});}},itemBuilder:(c)=>const [PopupMenuItem(value:'edit',child:Text('Editar')),PopupMenuItem(value:'delete',child:Text('Eliminar'))]),
     )),
@@ -132,7 +132,7 @@ class _CustomersPageState extends State<CustomersPage>{
    TextField(controller:search,onChanged:(_)=>setState((){}),decoration:const InputDecoration(prefixIcon:Icon(Icons.search),hintText:'Buscar cliente, teléfono o correo',border:OutlineInputBorder())),
    const SizedBox(height:12),
    if(clients.isEmpty)Text(q.isEmpty?'Aún no hay clientes registrados.':'No se encontraron clientes.',style:const TextStyle(color:muted)),
-   for(final x in clients)Card(color:panel,child:ListTile(leading:const CircleAvatar(child:Icon(Icons.person)),title:Text(x['name']),subtitle:Text('\${x['phone']??''}  \${x['email']??''}'),onTap:()=>form(x),trailing:PopupMenuButton<String>(onSelected:(v)async{if(v=='edit'){await form(x);}else if(v=='delete'){await AppDb.instance.remove('customers',x['id']);setState((){});}},itemBuilder:(c)=>const [PopupMenuItem(value:'edit',child:Text('Editar')),PopupMenuItem(value:'delete',child:Text('Eliminar'))]))),
+   for(final x in clients)Card(color:panel,child:ListTile(leading:const CircleAvatar(child:Icon(Icons.person)),title:Text(x['name']),subtitle:Text('${x['phone']??''}  ${x['email']??''}'),onTap:()=>form(x),trailing:PopupMenuButton<String>(onSelected:(v)async{if(v=='edit'){await form(x);}else if(v=='delete'){await AppDb.instance.remove('customers',x['id']);setState((){});}},itemBuilder:(c)=>const [PopupMenuItem(value:'edit',child:Text('Editar')),PopupMenuItem(value:'delete',child:Text('Eliminar'))]))),
   ]);
  }));
 }

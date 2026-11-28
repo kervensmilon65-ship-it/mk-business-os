@@ -43,25 +43,44 @@ class _HomeState extends State<Home> {
   }
 }
 
-class Dashboard extends StatefulWidget { const Dashboard({super.key}); @override State<Dashboard> createState()=>_DashboardState(); }
-class _DashboardState extends State<Dashboard> {
-  Future<Map<String,dynamic>> stats() async { final db=AppDb.instance; final p=await db.all('products'); final c=await db.all('customers'); return {'products':p.length,'customers':c.length,'sales':await db.sum('sales','total'),'expenses':await db.sum('expenses','amount')};}
-  @override Widget build(BuildContext context)=>FutureBuilder<Map<String,dynamic>>(future:stats(),builder:(c,s){
-    final v=s.data??{}; return ListView(padding:const EdgeInsets.all(20),children:[
-      Container(padding:const EdgeInsets.all(24),decoration:BoxDecoration(borderRadius:BorderRadius.circular(22),gradient:const LinearGradient(colors:[Color(0xFF123D70),Color(0xFF111827)]),border:Border.all(color:const Color(0xFF24558B))),
-        child:const Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text('CENTRO DE CONTROL',style:TextStyle(color:Color(0xFF8CC8FF),letterSpacing:2,fontSize:11)),SizedBox(height:12),Text('Tu negocio, bajo control.',style:TextStyle(fontSize:28,fontWeight:FontWeight.w900)),SizedBox(height:8),Text('Gestiona tus operaciones desde un solo lugar.',style:TextStyle(color:Color(0xFFB5C9E2)))])),
-      const SizedBox(height:20),
-      Wrap(spacing:12,runSpacing:12,children:[
-        Stat('Ventas acumuladas','RD ${(v['sales']??0).toStringAsFixed(2)}',Icons.trending_up),
-        Stat('Productos','${v['products']??0}',Icons.inventory_2),
-        Stat('Clientes','${v['customers']??0}',Icons.groups),
-        Stat('Gastos','RD ${(v['expenses']??0).toStringAsFixed(2)}',Icons.wallet),
-      ]),
-      const SizedBox(height:18),
-      const Card(color:panel,child:Padding(padding:EdgeInsets.all(16),child:Text('Los datos se guardan localmente en este dispositivo. La sincronización en la nube se integrará en una fase posterior.',style:TextStyle(color:muted)))),
-      FilledButton.icon(onPressed:()=>setState((){}),icon:const Icon(Icons.refresh),label:const Text('Actualizar resumen'))
-    ];});
+class Dashboard extends StatefulWidget {
+  const Dashboard({super.key});
+  @override State<Dashboard> createState() => _DashboardState();
 }
+class _DashboardState extends State<Dashboard> {
+  Future<Map<String, dynamic>> stats() async {
+    final db = AppDb.instance;
+    final products = await db.all('products');
+    final customers = await db.all('customers');
+    return {'products': products.length, 'customers': customers.length, 'sales': await db.sum('sales', 'total'), 'expenses': await db.sum('expenses', 'amount')};
+  }
+  @override Widget build(BuildContext context) {
+    return FutureBuilder<Map<String, dynamic>>(future: stats(), builder: (context, snapshot) {
+      final values = snapshot.data ?? <String, dynamic>{};
+      final sales = (values['sales'] as num?) ?? 0;
+      final expenses = (values['expenses'] as num?) ?? 0;
+      return ListView(padding: const EdgeInsets.all(20), children: [
+        Container(padding: const EdgeInsets.all(24), decoration: BoxDecoration(borderRadius: BorderRadius.circular(22), gradient: const LinearGradient(colors: [Color(0xFF123D70), Color(0xFF111827)]), border: Border.all(color: const Color(0xFF24558B))),
+          child: const Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text('CENTRO DE CONTROL', style: TextStyle(color: Color(0xFF8CC8FF), letterSpacing: 2, fontSize: 11)),
+            SizedBox(height: 12), Text('Tu negocio, bajo control.', style: TextStyle(fontSize: 28, fontWeight: FontWeight.w900)),
+            SizedBox(height: 8), Text('Gestiona tus operaciones desde un solo lugar.', style: TextStyle(color: Color(0xFFB5C9E2))),
+          ])),
+        const SizedBox(height: 20),
+        Wrap(spacing: 12, runSpacing: 12, children: [
+          Stat('Ventas acumuladas', 'RD ${sales.toStringAsFixed(2)}', Icons.trending_up),
+          Stat('Productos', '${values['products'] ?? 0}', Icons.inventory_2),
+          Stat('Clientes', '${values['customers'] ?? 0}', Icons.groups),
+          Stat('Gastos', 'RD ${expenses.toStringAsFixed(2)}', Icons.wallet),
+        ]),
+        const SizedBox(height: 18),
+        const Card(color: panel, child: Padding(padding: EdgeInsets.all(16), child: Text('Los datos se guardan localmente en este dispositivo. La sincronización en la nube se integrará en una fase posterior.', style: TextStyle(color: muted)))),
+        FilledButton.icon(onPressed: () => setState(() {}), icon: const Icon(Icons.refresh), label: const Text('Actualizar resumen')),
+      ]);
+    });
+  }
+}
+
 class Stat extends StatelessWidget { final String label,value; final IconData icon; const Stat(this.label,this.value,this.icon,{super.key});
  @override Widget build(BuildContext context)=>SizedBox(width:MediaQuery.sizeOf(context).width>700?220:MediaQuery.sizeOf(context).width-52,child:Card(color:panel,child:Padding(padding:const EdgeInsets.all(17),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Icon(icon,color:blue),const SizedBox(height:12),Text(label,style:const TextStyle(color:muted)),Text(value,style:const TextStyle(fontWeight:FontWeight.w900,fontSize:21))]))));}
 
@@ -72,7 +91,44 @@ class _ProductsPageState extends State<ProductsPage> {
   final ok=await showDialog<bool>(context:context,builder:(c)=>AlertDialog(title:Text(item==null?'Nuevo producto':'Editar producto'),content:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,children:[field(name,'Nombre *'),field(code,'Código'),field(price,'Precio de venta',number:true),field(cost,'Costo',number:true),field(stock,'Existencias',number:true),field(min,'Stock mínimo',number:true)])),actions:[TextButton(onPressed:()=>Navigator.pop(c,false),child:const Text('Cancelar')),FilledButton(onPressed:()=>Navigator.pop(c,true),child:const Text('Guardar'))]));
   if(ok==true && name.text.trim().isNotEmpty){final data={'name':name.text.trim(),'code':code.text,'price':double.tryParse(price.text)??0,'cost':double.tryParse(cost.text)??0,'stock':int.tryParse(stock.text)??0,'min_stock':int.tryParse(min.text)??0}; if(item==null){await AppDb.instance.add('products',data);}else{await AppDb.instance.edit('products',item['id'],data);} setState((){});}
  }
- @override Widget build(BuildContext context)=>Scaffold(backgroundColor:ink,floatingActionButton:FloatingActionButton.extended(onPressed:()=>form(),icon:const Icon(Icons.add),label:const Text('Producto')),body:FutureBuilder<List<Map<String,dynamic>>>(future:AppDb.instance.all('products'),builder:(c,s)=>ListView(padding:const EdgeInsets.all(16),children:[const Text('Inventario',style:TextStyle(fontSize:24,fontWeight:FontWeight.bold)),const SizedBox(height:12),if(s.data?.isEmpty??true) const Text('Todavía no hay productos. Pulsa “Producto” para registrar el primero.',style:TextStyle(color:muted)),for(final p in s.data??[]) Card(color:panel,child:ListTile(title:Text(p['name']),subtitle:Text('Código: ${p['code']}  •  Stock: ${p['stock']}  •  Precio: RD ${p['price']}'),trailing:PopupMenuButton<String>(onSelected:(v)async{if(v=='edit')await form(p);if(v=='delete'){await AppDb.instance.remove('products',p['id']);setState((){});}},itemBuilder:(_)=>const [PopupMenuItem(value:'edit',child:Text('Editar')),PopupMenuItem(value:'delete',child:Text('Eliminar'))]))])));}
+ @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: ink,
+      floatingActionButton: FloatingActionButton.extended(onPressed: () => form(), icon: const Icon(Icons.add), label: const Text('Producto')),
+      body: FutureBuilder<List<Map<String, dynamic>>>(
+        future: AppDb.instance.all('products'),
+        builder: (context, snapshot) {
+          final products = snapshot.data ?? [];
+          return ListView(padding: const EdgeInsets.all(16), children: [
+            const Text('Inventario', style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold)),
+            const SizedBox(height: 12),
+            if (products.isEmpty) const Text('Todavía no hay productos. Pulsa “Producto” para registrar el primero.', style: TextStyle(color: muted)),
+            for (final product in products)
+              Card(color: panel, child: ListTile(
+                title: Text(product['name'].toString()),
+                subtitle: Text('Código: ${product['code']}  •  Stock: ${product['stock']}  •  Precio: RD ${product['price']}'),
+                trailing: PopupMenuButton<String>(
+                  onSelected: (value) async {
+                    if (value == 'edit') {
+                      await form(product);
+                    } else if (value == 'delete') {
+                      await AppDb.instance.remove('products', product['id']);
+                      setState(() {});
+                    }
+                  },
+                  itemBuilder: (context) => const [
+                    PopupMenuItem(value: 'edit', child: Text('Editar')),
+                    PopupMenuItem(value: 'delete', child: Text('Eliminar')),
+                  ],
+                ),
+              )),
+          ]);
+        },
+      ),
+    );
+  }
+}
 
 class CustomersPage extends StatefulWidget { const CustomersPage({super.key}); @override State<CustomersPage> createState()=>_CustomersPageState(); }
 class _CustomersPageState extends State<CustomersPage>{

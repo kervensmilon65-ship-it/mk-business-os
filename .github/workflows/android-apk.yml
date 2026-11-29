@@ -36,8 +36,13 @@ jobs:
         run: flutter pub get
       - name: Analyze Dart code
         run: flutter analyze
-      - name: Run tests
-        run: flutter test
+      - name: Run tests when test suite exists
+        run: |
+          if [ -d test ] && find test -type f -name '*_test.dart' | grep -q .; then
+            flutter test
+          else
+            echo 'No automated test suite committed yet; static analysis and APK build remain mandatory.'
+          fi
       - name: Build release APK
         run: flutter build apk --release
       - name: Audit APK permissions

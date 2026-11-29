@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
 import 'data/app_db.dart';
 
-void main() => runApp(const MkBusinessOsApp());
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  runApp(const MkBusinessOsApp());
+}
 
 const ink = Color(0xFF080D18), panel = Color(0xFF111B2D), blue = Color(0xFF168BFF), muted = Color(0xFF8FA3BD);
 
@@ -21,8 +24,8 @@ class Home extends StatefulWidget {
 }
 class _HomeState extends State<Home> {
   int tab = 0;
-  final titles = ['Panel','Ventas','Inventario','Clientes','Finanzas'];
-  final icons = [Icons.dashboard_rounded,Icons.point_of_sale_rounded,Icons.inventory_2_rounded,Icons.people_alt_rounded,Icons.account_balance_wallet_rounded];
+  final titles = ['Panel','Ventas','Inventario','Clientes','Finanzas','Reportes'];
+  final icons = [Icons.dashboard_rounded,Icons.point_of_sale_rounded,Icons.inventory_2_rounded,Icons.people_alt_rounded,Icons.account_balance_wallet_rounded,Icons.analytics_rounded];
   @override Widget build(BuildContext context) {
     final wide = MediaQuery.sizeOf(context).width > 760;
     return Scaffold(
@@ -34,7 +37,7 @@ class _HomeState extends State<Home> {
         Expanded(child: Column(children: [
           Container(height:68,padding:const EdgeInsets.symmetric(horizontal:20),decoration:const BoxDecoration(border:Border(bottom:BorderSide(color:Color(0xFF1D2B42)))),
             child:Row(children:[const Text('MK BUSINESS OS',style:TextStyle(fontWeight:FontWeight.w900,letterSpacing:1)),const Spacer(),Text(titles[tab],style:const TextStyle(color:muted)),const SizedBox(width:12),const Icon(Icons.circle,color:Color(0xFF35D39A),size:9)])),
-          Expanded(child: IndexedStack(index:tab,children:const [Dashboard(),SalesPage(),ProductsPage(),CustomersPage(),FinancePage()])),
+          Expanded(child: IndexedStack(index:tab,children:const [Dashboard(),SalesPage(),ProductsPage(),CustomersPage(),FinancePage(),ReportsPage()])),
         ]))
       ])),
       bottomNavigationBar: wide?null:NavigationBar(backgroundColor:panel,selectedIndex:tab,onDestinationSelected:(v)=>setState(()=>tab=v),
@@ -88,9 +91,56 @@ class ProductsPage extends StatefulWidget { const ProductsPage({super.key}); @ov
 class _ProductsPageState extends State<ProductsPage> {
  final search=TextEditingController();
  Future<void> form([Map<String,dynamic>? item]) async {
-  final name=TextEditingController(text:item?['name']??''),code=TextEditingController(text:item?['code']??''),desc=TextEditingController(text:item?['description']??''),category=TextEditingController(text:item?['category']??''),price=TextEditingController(text:'${item?['price']??''}'),cost=TextEditingController(text:'${item?['cost']??''}'),stock=TextEditingController(text:'${item?['stock']??''}'),min=TextEditingController(text:'${item?['min_stock']??0}');
-  final ok=await showDialog<bool>(context:context,builder:(c)=>AlertDialog(title:Text(item==null?'Nuevo producto':'Editar producto'),content:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,children:[field(name,'Nombre *'),field(code,'Código/SKU'),field(category,'Categoría'),field(desc,'Descripción'),field(price,'Precio de venta',number:true),field(cost,'Costo',number:true),field(stock,'Existencias',number:true),field(min,'Stock mínimo',number:true)])),actions:[TextButton(onPressed:()=>Navigator.pop(c,false),child:const Text('Cancelar')),FilledButton(onPressed:()=>Navigator.pop(c,true),child:const Text('Guardar'))]));
-  if(ok==true && name.text.trim().isNotEmpty){final data={'name':name.text.trim(),'code':code.text.trim(),'description':desc.text.trim(),'category':category.text.trim(),'price':double.tryParse(price.text)??0,'cost':double.tryParse(cost.text)??0,'stock':int.tryParse(stock.text)??0,'min_stock':int.tryParse(min.text)??0}; if(item==null){await AppDb.instance.add('products',data);}else{await AppDb.instance.edit('products',item['id'],data);} setState((){});}
+  final name=TextEditingController(text:item?['name']??'');
+  final code=TextEditingController(text:item?['code']??'');
+  final desc=TextEditingController(text:item?['description']??'');
+  final category=TextEditingController(text:item?['category']??'');
+  final price=TextEditingController(text:'${item?['price']??''}');
+  final cost=TextEditingController(text:'${item?['cost']??''}');
+  final stock=TextEditingController(text:'${item?['stock']??''}');
+  final min=TextEditingController(text:'${item?['min_stock']??0}');
+  final ok=await showDialog<bool>(
+    context:context,
+    builder:(c)=>AlertDialog(
+      title:Text(item==null?'Nuevo producto':'Editar producto'),
+      content:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,children:[
+        field(name,'Nombre *'),field(code,'Código/SKU'),field(category,'Categoría'),
+        field(desc,'Descripción'),field(price,'Precio de venta',number:true),
+        field(cost,'Costo',number:true),field(stock,'Existencias',number:true),
+        field(min,'Stock mínimo',number:true)
+      ])),
+      actions:[
+        TextButton(onPressed:()=>Navigator.pop(c,false),child:const Text('Cancelar')),
+        FilledButton(onPressed:()=>Navigator.pop(c,true),child:const Text('Guardar'))
+      ],
+    ),
+  );
+  if(ok!=true || !mounted) return;
+  final parsedPrice=double.tryParse(price.text.trim());
+  final parsedCost=double.tryParse(cost.text.trim());
+  final parsedStock=int.tryParse(stock.text.trim());
+  final parsedMin=int.tryParse(min.text.trim());
+  if(name.text.trim().isEmpty || parsedPrice==null || !parsedPrice.isFinite || parsedPrice<0 ||
+     parsedCost==null || !parsedCost.isFinite || parsedCost<0 ||
+     parsedStock==null || parsedStock<0 || parsedMin==null || parsedMin<0) {
+    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Revisa los datos: nombre obligatorio, precios no negativos y existencias en números enteros.')));
+    return;
+  }
+  final data={
+    'name':name.text.trim(),'code':code.text.trim(),'description':desc.text.trim(),
+    'category':category.text.trim(),'price':parsedPrice,'cost':parsedCost,
+    'stock':parsedStock,'min_stock':parsedMin
+  };
+  try {
+    if(item==null) {
+      await AppDb.instance.add('products',data);
+    } else {
+      await AppDb.instance.edit('products',item['id'],data);
+    }
+    if(mounted) setState((){});
+  } catch(error) {
+    if(mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('No se pudo guardar el producto: $error')));
+  }
  }
  @override Widget build(BuildContext context) => Scaffold(backgroundColor:ink,
   floatingActionButton:FloatingActionButton.extended(onPressed:()=>form(),icon:const Icon(Icons.add),label:const Text('Producto')),
@@ -204,5 +254,65 @@ class FinancePage extends StatefulWidget { const FinancePage({super.key}); @over
 class _FinancePageState extends State<FinancePage>{
  Future<void> addExpense()async{final t=TextEditingController(),a=TextEditingController();final ok=await showDialog<bool>(context:context,builder:(c)=>AlertDialog(title:const Text('Registrar gasto'),content:Column(mainAxisSize:MainAxisSize.min,children:[field(t,'Concepto *'),field(a,'Monto RD',number:true)]),actions:[TextButton(onPressed:()=>Navigator.pop(c,false),child:const Text('Cancelar')),FilledButton(onPressed:()=>Navigator.pop(c,true),child:const Text('Guardar'))]));final amount=double.tryParse(a.text);if(ok==true&&t.text.trim().isNotEmpty&&amount!=null&&amount>0){await AppDb.instance.add('expenses',{'title':t.text.trim(),'amount':amount,'created_at':DateTime.now().toIso8601String()});setState((){});}}
  @override Widget build(BuildContext context)=>Scaffold(backgroundColor:ink,floatingActionButton:FloatingActionButton.extended(onPressed:addExpense,icon:const Icon(Icons.add),label:const Text('Registrar gasto')),body:FutureBuilder<List<Map<String,dynamic>>>(future:AppDb.instance.all('expenses'),builder:(c,s)=>ListView(padding:const EdgeInsets.all(16),children:[const Text('Finanzas',style:TextStyle(fontSize:24,fontWeight:FontWeight.bold)),for(final x in s.data??[])Card(color:panel,child:ListTile(leading:const Icon(Icons.money_off,color:blue),title:Text(x['title']),trailing:Text('RD ${x['amount']}'))),if(s.data?.isEmpty??true)const Text('Aún no hay gastos registrados.',style:TextStyle(color:muted))])));}
+
+
+class ReportsPage extends StatefulWidget {
+  const ReportsPage({super.key});
+  @override State<ReportsPage> createState() => _ReportsPageState();
+}
+class _ReportsPageState extends State<ReportsPage> {
+  Future<Map<String, dynamic>> load() async {
+    final db = AppDb.instance;
+    final sales = await db.all('sales');
+    final expenses = await db.all('expenses');
+    final products = await db.all('products');
+    final customers = await db.all('customers');
+    final revenue = await db.sum('sales', 'total');
+    final cost = await db.sum('expenses', 'amount');
+    return {
+      'sales': sales.length, 'expensesCount': expenses.length,
+      'products': products.length, 'customers': customers.length,
+      'revenue': revenue, 'expenses': cost, 'balance': revenue - cost,
+      'recentSales': sales.take(10).toList(),
+    };
+  }
+  @override Widget build(BuildContext context) => FutureBuilder<Map<String, dynamic>>(
+    future: load(),
+    builder: (context, snapshot) {
+      if (snapshot.hasError) return Center(child: Text('No se pudo cargar el reporte: ${snapshot.error}'));
+      if (!snapshot.hasData) return const Center(child: CircularProgressIndicator());
+      final v = snapshot.data!;
+      final recent = v['recentSales'] as List<Map<String, dynamic>>;
+      return ListView(padding: const EdgeInsets.all(16), children: [
+        const Text('Reportes', style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold)),
+        const SizedBox(height: 6),
+        const Text('Resumen basado en los registros guardados en este dispositivo.', style: TextStyle(color: muted)),
+        const SizedBox(height: 16),
+        Wrap(spacing: 12, runSpacing: 12, children: [
+          Stat('Ingresos registrados', 'RD ${(v['revenue'] as num).toStringAsFixed(2)}', Icons.trending_up),
+          Stat('Gastos registrados', 'RD ${(v['expenses'] as num).toStringAsFixed(2)}', Icons.money_off),
+          Stat('Balance simple', 'RD ${(v['balance'] as num).toStringAsFixed(2)}', Icons.account_balance),
+          Stat('Ventas', '${v['sales']}', Icons.receipt_long),
+          Stat('Productos', '${v['products']}', Icons.inventory_2),
+          Stat('Clientes', '${v['customers']}', Icons.groups),
+        ]),
+        const SizedBox(height: 18),
+        const Text('Ventas recientes', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+        const SizedBox(height: 8),
+        if (recent.isEmpty) const Text('Todavía no hay ventas registradas.', style: TextStyle(color: muted)),
+        for (final sale in recent)
+          Card(color: panel, child: ListTile(
+            leading: const Icon(Icons.receipt_long, color: blue),
+            title: Text('Venta #${sale['id']}'),
+            subtitle: Text(sale['created_at'].toString()),
+            trailing: Text('RD ${(sale['total'] as num).toStringAsFixed(2)}'),
+          )),
+        const SizedBox(height: 12),
+        const Text('Nota: el balance mostrado es ingresos menos gastos registrados; no sustituye un estado contable ni incluye impuestos, cuentas por cobrar o costos de mercancía.', style: TextStyle(color: muted, fontSize: 12)),
+        FilledButton.icon(onPressed: () => setState(() {}), icon: const Icon(Icons.refresh), label: const Text('Actualizar reporte')),
+      ]);
+    },
+  );
+}
 
 Widget field(TextEditingController c,String label,{bool number=false})=>Padding(padding:const EdgeInsets.only(bottom:10),child:TextField(controller:c,keyboardType:number?const TextInputType.numberWithOptions(decimal:true):TextInputType.text,decoration:InputDecoration(labelText:label,border:const OutlineInputBorder())));

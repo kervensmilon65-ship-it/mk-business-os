@@ -91,9 +91,56 @@ class ProductsPage extends StatefulWidget { const ProductsPage({super.key}); @ov
 class _ProductsPageState extends State<ProductsPage> {
  final search=TextEditingController();
  Future<void> form([Map<String,dynamic>? item]) async {
-  final name=TextEditingController(text:item?['name']??''),code=TextEditingController(text:item?['code']??''),desc=TextEditingController(text:item?['description']??''),category=TextEditingController(text:item?['category']??''),price=TextEditingController(text:'${item?['price']??''}'),cost=TextEditingController(text:'${item?['cost']??''}'),stock=TextEditingController(text:'${item?['stock']??''}'),min=TextEditingController(text:'${item?['min_stock']??0}');
-  final ok=await showDialog<bool>(context:context,builder:(c)=>AlertDialog(title:Text(item==null?'Nuevo producto':'Editar producto'),content:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,children:[field(name,'Nombre *'),field(code,'Código/SKU'),field(category,'Categoría'),field(desc,'Descripción'),field(price,'Precio de venta',number:true),field(cost,'Costo',number:true),field(stock,'Existencias',number:true),field(min,'Stock mínimo',number:true)])),actions:[TextButton(onPressed:()=>Navigator.pop(c,false),child:const Text('Cancelar')),FilledButton(onPressed:()=>Navigator.pop(c,true),child:const Text('Guardar'))]));
-  if(ok==true && name.text.trim().isNotEmpty){final data={'name':name.text.trim(),'code':code.text.trim(),'description':desc.text.trim(),'category':category.text.trim(),'price':double.tryParse(price.text)??0,'cost':double.tryParse(cost.text)??0,'stock':int.tryParse(stock.text)??0,'min_stock':int.tryParse(min.text)??0}; if(item==null){await AppDb.instance.add('products',data);}else{await AppDb.instance.edit('products',item['id'],data);} setState((){});}
+  final name=TextEditingController(text:item?['name']??'');
+  final code=TextEditingController(text:item?['code']??'');
+  final desc=TextEditingController(text:item?['description']??'');
+  final category=TextEditingController(text:item?['category']??'');
+  final price=TextEditingController(text:'${item?['price']??''}');
+  final cost=TextEditingController(text:'${item?['cost']??''}');
+  final stock=TextEditingController(text:'${item?['stock']??''}');
+  final min=TextEditingController(text:'${item?['min_stock']??0}');
+  final ok=await showDialog<bool>(
+    context:context,
+    builder:(c)=>AlertDialog(
+      title:Text(item==null?'Nuevo producto':'Editar producto'),
+      content:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,children:[
+        field(name,'Nombre *'),field(code,'Código/SKU'),field(category,'Categoría'),
+        field(desc,'Descripción'),field(price,'Precio de venta',number:true),
+        field(cost,'Costo',number:true),field(stock,'Existencias',number:true),
+        field(min,'Stock mínimo',number:true)
+      ])),
+      actions:[
+        TextButton(onPressed:()=>Navigator.pop(c,false),child:const Text('Cancelar')),
+        FilledButton(onPressed:()=>Navigator.pop(c,true),child:const Text('Guardar'))
+      ],
+    ),
+  );
+  if(ok!=true || !mounted) return;
+  final parsedPrice=double.tryParse(price.text.trim());
+  final parsedCost=double.tryParse(cost.text.trim());
+  final parsedStock=int.tryParse(stock.text.trim());
+  final parsedMin=int.tryParse(min.text.trim());
+  if(name.text.trim().isEmpty || parsedPrice==null || !parsedPrice.isFinite || parsedPrice<0 ||
+     parsedCost==null || !parsedCost.isFinite || parsedCost<0 ||
+     parsedStock==null || parsedStock<0 || parsedMin==null || parsedMin<0) {
+    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Revisa los datos: nombre obligatorio, precios no negativos y existencias en números enteros.')));
+    return;
+  }
+  final data={
+    'name':name.text.trim(),'code':code.text.trim(),'description':desc.text.trim(),
+    'category':category.text.trim(),'price':parsedPrice,'cost':parsedCost,
+    'stock':parsedStock,'min_stock':parsedMin
+  };
+  try {
+    if(item==null) {
+      await AppDb.instance.add('products',data);
+    } else {
+      await AppDb.instance.edit('products',item['id'],data);
+    }
+    if(mounted) setState((){});
+  } catch(error) {
+    if(mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('No se pudo guardar el producto: $error')));
+  }
  }
  @override Widget build(BuildContext context) => Scaffold(backgroundColor:ink,
   floatingActionButton:FloatingActionButton.extended(onPressed:()=>form(),icon:const Icon(Icons.add),label:const Text('Producto')),

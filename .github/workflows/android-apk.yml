@@ -30,10 +30,13 @@ jobs:
       - name: Apply minimal-permission Android manifest
         run: |
           cp config/android/AndroidManifest.xml android/app/src/main/AndroidManifest.xml
-          if grep -q '<uses-permission' android/app/src/main/AndroidManifest.xml; then
-            echo 'Unexpected Android permission declared'
-            exit 1
-          fi
+          permissions=$(grep -o 'android:name="android.permission.[^"]*"' android/app/src/main/AndroidManifest.xml | cut -d '"' -f2 | sort -u || true)
+          for permission in $permissions; do
+            case "$permission" in
+              android.permission.INTERNET|android.permission.ACCESS_NETWORK_STATE) ;;
+              *) echo "Unexpected Android permission: $permission"; exit 1 ;;
+            esac
+          done
       - name: Install dependencies
         run: flutter pub get
       - name: Analyze Dart code

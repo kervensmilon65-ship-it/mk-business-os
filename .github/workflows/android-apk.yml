@@ -2,7 +2,7 @@ name: Build MK BUSINESS OS Android APK
 on:
   workflow_dispatch:
   push:
-    branches: [main, renovacion-original-v2]
+    branches: [main, renovacion-original-v2, mk-business-os-v3]
     paths:
       - 'lib/**'
       - 'pubspec.yaml'

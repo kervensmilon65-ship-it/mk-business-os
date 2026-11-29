@@ -1,7 +1,13 @@
 import 'package:flutter/material.dart';
+import 'package:google_mobile_ads/google_mobile_ads.dart';
+import 'ads/ad_banner.dart';
 import 'data/app_db.dart';
 
-void main() => runApp(const MkBusinessOsApp());
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await MobileAds.instance.initialize();
+  runApp(const MkBusinessOsApp());
+}
 
 const ink = Color(0xFF080D18), panel = Color(0xFF111B2D), blue = Color(0xFF168BFF), muted = Color(0xFF8FA3BD);
 
@@ -35,6 +41,7 @@ class _HomeState extends State<Home> {
           Container(height:68,padding:const EdgeInsets.symmetric(horizontal:20),decoration:const BoxDecoration(border:Border(bottom:BorderSide(color:Color(0xFF1D2B42)))),
             child:Row(children:[const Text('MK BUSINESS OS',style:TextStyle(fontWeight:FontWeight.w900,letterSpacing:1)),const Spacer(),Text(titles[tab],style:const TextStyle(color:muted)),const SizedBox(width:12),const Icon(Icons.circle,color:Color(0xFF35D39A),size:9)])),
           Expanded(child: IndexedStack(index:tab,children:const [Dashboard(),SalesPage(),ProductsPage(),CustomersPage(),FinancePage(),ReportsPage()])),
+          if (tab == 0 && !wide) const AdBannerSlot(),
         ]))
       ])),
       bottomNavigationBar: wide?null:NavigationBar(backgroundColor:panel,selectedIndex:tab,onDestinationSelected:(v)=>setState(()=>tab=v),

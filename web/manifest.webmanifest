@@ -1,0 +1,13 @@
+{
+  "id":"./",
+  "name":"MK BUSINESS OS",
+  "short_name":"MK BUSINESS",
+  "description":"Tu negocio, en control.",
+  "start_url":"./",
+  "scope":"./",
+  "display":"standalone",
+  "background_color":"#050914",
+  "theme_color":"#050914",
+  "orientation":"any",
+  "icons":[{"src":"./icons/icon.svg","sizes":"any","type":"image/svg+xml","purpose":"any maskable"}]
+}

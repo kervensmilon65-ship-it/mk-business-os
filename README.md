@@ -40,3 +40,22 @@ flutter run
 ## Marca
 
 MK DESIGN STUDIO — Tu Idea, Nuestro Diseño.
+
+
+## PWA instalable (web)
+
+La versión web instalable está en `web/` e incluye:
+- Diseño adaptable oscuro con acentos azul eléctrico.
+- Manifiesto e icono personalizado MK.
+- Service worker para caché y apertura posterior sin conexión de la interfaz.
+- Panel, inventario, clientes, ventas, finanzas y reportes básicos.
+- Datos locales en el navegador mediante localStorage.
+- Exportación de respaldo JSON.
+
+### Publicación
+
+El workflow `.github/workflows/pages.yml` publica el contenido de `web/` en GitHub Pages. La primera publicación requiere que GitHub Pages esté habilitado para el repositorio con fuente **GitHub Actions**. Cuando termine el despliegue, la URL aparece en Actions > Deploy MK BUSINESS OS PWA.
+
+### Limitaciones actuales
+
+Esta PWA es una versión web inicial separada de la app Flutter/SQLite. Los datos de esta versión se guardan en el navegador del dispositivo y no se sincronizan automáticamente con la base SQLite de Android ni con la nube. No incluye todavía cuentas, sincronización multiusuario, recibos fiscales ni pagos integrados. El soporte de instalación y caché debe verificarse en dispositivos/navegadores reales.

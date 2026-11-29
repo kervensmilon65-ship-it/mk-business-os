@@ -7,6 +7,7 @@ on:
       - 'lib/**'
       - 'pubspec.yaml'
       - 'config/android/**'
+      - 'web/**'
       - '.github/workflows/android-apk.yml'
 
 permissions:
@@ -37,6 +38,12 @@ jobs:
               *) echo "Unexpected Android permission: $permission"; exit 1 ;;
             esac
           done
+      - name: Validate web application JavaScript and manifest
+        run: |
+          node --check web/app.js
+          node -e "JSON.parse(require('fs').readFileSync('web/manifest.webmanifest', 'utf8'))"
+          test -s web/index.html
+          test -s web/styles.css
       - name: Install dependencies
         run: flutter pub get
       - name: Analyze Dart code

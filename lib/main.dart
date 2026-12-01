@@ -59,7 +59,7 @@ class _DashboardState extends State<Dashboard> {
   }
   @override Widget build(BuildContext context) {
     return FutureBuilder<Map<String, dynamic>>(future: stats(), builder: (context, snapshot) {
-      if (snapshot.hasError) return Center(child: Text('No se pudo cargar el panel: \${snapshot.error}'));
+      if (snapshot.hasError) return Center(child: Text('No se pudo cargar el panel: ${snapshot.error}'));
       if (!snapshot.hasData) return const Center(child: CircularProgressIndicator());
       final values = snapshot.data!;
       final sales = (values['sales'] as num?) ?? 0;

@@ -9,7 +9,7 @@
 </head>
 <body>
 <div class="app-shell">
-<aside class="sidebar">
+<aside class="sidebar" id="sidebar" aria-label="Navegación principal">
 <a class="brand" href="#"><span class="brand-mark">MK</span><span><b>MK BUSINESS <i>OS</i></b><small>TU NEGOCIO, EN CONTROL</small></span></a>
 <nav id="nav">
 <button class="nav-item active" data-page="dashboard">▦ <span>Panel</span></button>
@@ -22,8 +22,9 @@
 </nav>
 <div class="side-bottom"><span class="online-dot"></span> Sistema local activo</div>
 </aside>
+<button id="menuBackdrop" class="menu-backdrop" type="button" aria-label="Cerrar menú" hidden></button>
 <main class="main">
-<header class="topbar"><button id="menuBtn" class="menu-btn" aria-label="Menú">☰</button><div><small>ESPACIO DE TRABAJO</small><b id="pageTitle">Panel de control</b></div><button id="installBtn" class="install-btn" hidden>＋ Instalar app</button><span class="status"><span class="online-dot"></span> En línea</span></header>
+<header class="topbar"><button id="menuBtn" class="menu-btn" type="button" aria-label="Abrir menú" aria-controls="sidebar" aria-expanded="false">☰</button><div><small>ESPACIO DE TRABAJO</small><b id="pageTitle">Panel de control</b></div><button id="installBtn" class="install-btn" hidden>＋ Instalar app</button><span class="status"><span class="online-dot"></span> En línea</span></header>
 <section class="content" id="content"></section>
 <footer>MK BUSINESS OS <span>•</span> Innovación · Control · Crecimiento</footer>
 </main>

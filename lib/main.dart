@@ -59,7 +59,9 @@ class _DashboardState extends State<Dashboard> {
   }
   @override Widget build(BuildContext context) {
     return FutureBuilder<Map<String, dynamic>>(future: stats(), builder: (context, snapshot) {
-      final values = snapshot.data ?? <String, dynamic>{};
+      if (snapshot.hasError) return Center(child: Text('No se pudo cargar el panel: \${snapshot.error}'));
+      if (!snapshot.hasData) return const Center(child: CircularProgressIndicator());
+      final values = snapshot.data!;
       final sales = (values['sales'] as num?) ?? 0;
       final expenses = (values['expenses'] as num?) ?? 0;
       return ListView(padding: const EdgeInsets.all(20), children: [
@@ -90,6 +92,7 @@ class Stat extends StatelessWidget { final String label,value; final IconData ic
 class ProductsPage extends StatefulWidget { const ProductsPage({super.key}); @override State<ProductsPage> createState()=>_ProductsPageState(); }
 class _ProductsPageState extends State<ProductsPage> {
  final search=TextEditingController();
+ @override void dispose(){search.dispose();super.dispose();}
  Future<void> form([Map<String,dynamic>? item]) async {
   final name=TextEditingController(text:item?['name']??'');
   final code=TextEditingController(text:item?['code']??'');
@@ -159,7 +162,7 @@ class _ProductsPageState extends State<ProductsPage> {
      title:Text(p['name'].toString()),
      subtitle:Text('${p['category']??'Sin categoría'} • Código: ${p['code']??'-'}\nStock: ${p['stock']} • Precio: RD ${p['price']}${(p['stock'] as int)<=(p['min_stock'] as int)?' • STOCK BAJO':''}'),
      isThreeLine:true,
-     trailing:PopupMenuButton<String>(onSelected:(v)async{if(v=='edit'){await form(p);}else if(v=='delete'){await AppDb.instance.remove('products',p['id']);setState((){});}},itemBuilder:(c)=>const [PopupMenuItem(value:'edit',child:Text('Editar')),PopupMenuItem(value:'delete',child:Text('Eliminar'))]),
+     trailing:PopupMenuButton<String>(onSelected:(v)async{if(v=='edit'){await form(p);}else if(v=='delete'){if(await confirmDelete(context,'producto',p['name'])&&mounted){await AppDb.instance.remove('products',p['id']);if(mounted)setState((){});}}},itemBuilder:(c)=>const [PopupMenuItem(value:'edit',child:Text('Editar')),PopupMenuItem(value:'delete',child:Text('Eliminar'))]),
     )),
    ]);
   }));
@@ -168,6 +171,7 @@ class _ProductsPageState extends State<ProductsPage> {
 class CustomersPage extends StatefulWidget { const CustomersPage({super.key}); @override State<CustomersPage> createState()=>_CustomersPageState(); }
 class _CustomersPageState extends State<CustomersPage>{
  final search=TextEditingController();
+ @override void dispose(){search.dispose();super.dispose();}
  Future<void> form([Map<String,dynamic>? item])async{
   final n=TextEditingController(text:item?['name']??''),p=TextEditingController(text:item?['phone']??''),e=TextEditingController(text:item?['email']??'');
   final ok=await showDialog<bool>(context:context,builder:(c)=>AlertDialog(title:Text(item==null?'Nuevo cliente':'Editar cliente'),content:Column(mainAxisSize:MainAxisSize.min,children:[field(n,'Nombre *'),field(p,'Teléfono'),field(e,'Correo')]),actions:[TextButton(onPressed:()=>Navigator.pop(c,false),child:const Text('Cancelar')),FilledButton(onPressed:()=>Navigator.pop(c,true),child:const Text('Guardar'))]));
@@ -182,7 +186,7 @@ class _CustomersPageState extends State<CustomersPage>{
    TextField(controller:search,onChanged:(_)=>setState((){}),decoration:const InputDecoration(prefixIcon:Icon(Icons.search),hintText:'Buscar cliente, teléfono o correo',border:OutlineInputBorder())),
    const SizedBox(height:12),
    if(clients.isEmpty)Text(q.isEmpty?'Aún no hay clientes registrados.':'No se encontraron clientes.',style:const TextStyle(color:muted)),
-   for(final x in clients)Card(color:panel,child:ListTile(leading:const CircleAvatar(child:Icon(Icons.person)),title:Text(x['name']),subtitle:Text('${x['phone']??''}  ${x['email']??''}'),onTap:()=>form(x),trailing:PopupMenuButton<String>(onSelected:(v)async{if(v=='edit'){await form(x);}else if(v=='delete'){await AppDb.instance.remove('customers',x['id']);setState((){});}},itemBuilder:(c)=>const [PopupMenuItem(value:'edit',child:Text('Editar')),PopupMenuItem(value:'delete',child:Text('Eliminar'))]))),
+   for(final x in clients)Card(color:panel,child:ListTile(leading:const CircleAvatar(child:Icon(Icons.person)),title:Text(x['name']),subtitle:Text('${x['phone']??''}  ${x['email']??''}'),onTap:()=>form(x),trailing:PopupMenuButton<String>(onSelected:(v)async{if(v=='edit'){await form(x);}else if(v=='delete'){if(await confirmDelete(context,'cliente',x['name'])&&mounted){await AppDb.instance.remove('customers',x['id']);if(mounted)setState((){});}}},itemBuilder:(c)=>const [PopupMenuItem(value:'edit',child:Text('Editar')),PopupMenuItem(value:'delete',child:Text('Eliminar'))]))),
   ]);
  }));
 }
@@ -190,10 +194,12 @@ class _CustomersPageState extends State<CustomersPage>{
 class SalesPage extends StatefulWidget { const SalesPage({super.key}); @override State<SalesPage> createState()=>_SalesPageState(); }
 class _SalesPageState extends State<SalesPage> {
   Future<void> sell() async {
-    final products = await AppDb.instance.all('products');
+    final products = (await AppDb.instance.all('products'))
+        .where((product) => (product['stock'] as num).toInt() > 0)
+        .toList();
     if (!mounted) return;
     if (products.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Primero registra productos en Inventario.')));
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('No hay productos con existencias disponibles. Revisa el inventario.')));
       return;
     }
     final selected = <int, int>{};
@@ -313,6 +319,20 @@ class _ReportsPageState extends State<ReportsPage> {
       ]);
     },
   );
+}
+
+Future<bool> confirmDelete(BuildContext context,String type,Object? name) async {
+  return await showDialog<bool>(
+    context:context,
+    builder:(c)=>AlertDialog(
+      title:Text('Eliminar $type'),
+      content:Text('¿Confirmas que deseas eliminar "$name"? Esta acción no se puede deshacer.'),
+      actions:[
+        TextButton(onPressed:()=>Navigator.pop(c,false),child:const Text('Cancelar')),
+        FilledButton(onPressed:()=>Navigator.pop(c,true),child:const Text('Eliminar')),
+      ],
+    ),
+  ) ?? false;
 }
 
 Widget field(TextEditingController c,String label,{bool number=false})=>Padding(padding:const EdgeInsets.only(bottom:10),child:TextField(controller:c,keyboardType:number?const TextInputType.numberWithOptions(decimal:true):TextInputType.text,decoration:InputDecoration(labelText:label,border:const OutlineInputBorder())));
